@@ -1,0 +1,47 @@
+{
+  "name": "module-script-html",
+  "version": "0.0.1",
+  "description": "Reload a browser tab once when a module script is served as HTML after a deploy.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Jimmy Tucker",
+  "keywords": [
+    "module-script",
+    "mime-type",
+    "text/html",
+    "deploy",
+    "javascript-module",
+    "module-script-html",
+    "reload"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeeem/module-script-html.git"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./install": {
+      "types": "./dist/install-entry.d.ts",
+      "import": "./dist/install-entry.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepare": "tsc",
+    "prepublishOnly": "npm test",
+    "test": "tsc && node --test test/*.test.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

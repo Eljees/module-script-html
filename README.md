@@ -1,0 +1,69 @@
+# module-script-html
+
+After a deploy, a browser tab whose module script is served as HTML reloads once and picks up the new build.
+
+People already search for this: `Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html"`.
+
+Firefox reports `Loading module from ... was blocked because of a disallowed MIME type ("text/html")`. Safari reports `'text/html' is not a valid JavaScript MIME type`.
+
+## Install
+
+```ts
+import "module-script-html/install"
+```
+
+## Where it runs
+
+The code lives in the frontend bundle only. It is not a backend. There is no account and no database.
+
+## Start
+
+The listener is an afternoon. To run the demo:
+
+```bash
+cd demo
+npm install
+npm run dev
+```
+
+Click "Simulate MIME error". The page reloads once.
+
+## v0
+
+v0 listens for a module script served as `text/html` and reloads one time. It does not add framework plugins or telemetry.
+
+One reload only covers a tab one deploy behind.
+
+## Behavior
+
+- sessionStorage key: `module-script-html:once` (set to `1` before the reload)
+- Listens for `error` and `unhandledrejection`
+- Reloads when the message includes `text/html` and any of:
+  - `Failed to load module script`
+  - `was blocked because of a disallowed MIME type`
+  - `is not a valid JavaScript MIME type`
+- If `module-script-html:once` is already set, it does not reload again
+- If `window` is missing (SSR), `installModuleScriptHtml` returns without attaching listeners
+
+## First session
+
+1. At the repo root, run `npm install`.
+2. Run `npm run build`.
+3. Change into the demo with `cd demo`.
+4. Run `npm install`.
+5. Run `npm run dev`.
+6. Open the local page Vite prints.
+7. Click "Simulate MIME error" once.
+8. Confirm the page reloads and the line shows `Reload flag:` plus a value.
+9. Click the button again and confirm the page does not reload.
+10. Read `src/install.ts`.
+
+## Contributing
+
+Issues and pull requests are welcome at https://github.com/jeeem/module-script-html.
+
+Good first issues: https://github.com/jeeem/module-script-html/issues
+
+Run `npm test`. Keep the one-reload behavior. A pull request should say what changed and how it was tested.
+
+Coding agents should follow the same rules in [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).

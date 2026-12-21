@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const CHROME_WASM =
+  'Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html".';
+
+type Listener = (event: { error?: unknown; message?: string; reason?: unknown }) => void;
+
+function createFakeWindow() {
+  const listeners: Record<string, Listener[]> = {
+    error: [],
+    unhandledrejection: [],
+  };
+  const store = new Map<string, string>();
+  let reloads = 0;
+
+  const sessionStorage = {
+    getItem(key: string): string | null {
+      return store.has(key) ? store.get(key)! : null;
+    },
+    setItem(key: string, value: string): void {
+      store.set(key, String(value));
+    },
+  };
+
+  const location = {
+    reload(): void {
+      reloads += 1;
+    },
+  };
+
+  const fakeWindow = {
+    addEventListener(type: string, listener: Listener): void {
+      listeners[type]?.push(listener);
+    },
+    sessionStorage,
+    location,
+  };
+
+  return {
+    fakeWindow,
+    sessionStorage,
+    location,
+    get reloads() {
+      return reloads;
+    },
+    dispatchError(error: Error) {
+      for (const listener of listeners.error) {
+        listener({ error, message: error.message });
+      }
+    },
+    dispatchRejection(reason: unknown) {
+      for (const listener of listeners.unhandledrejection) {
+        listener({ reason });
+      }
+    },
+  };
+}
+
+test("install is a no-op when window is missing", async () => {
+  const previousWindow = globalThis.window;
+  // Node has no window. Keep that true for this check.
+  // @ts-expect-error test deletes the browser global
+  delete globalThis.window;
+
+  const { installModuleScriptHtml } = await import("../dist/install.js");
+  assert.doesNotThrow(() => installModuleScriptHtml());
+
+  if (previousWindow !== undefined) {
+    globalThis.window = previousWindow;
+  }
+});
+
+test("once guard reloads a matching MIME error only the first time", async () => {
+  const env = createFakeWindow();
+  const previousWindow = globalThis.window;
+  const previousStorage = globalThis.sessionStorage;
+  const previousLocation = globalThis.location;
+
+  // @ts-expect-error fake browser globals for the once-guard test
+  globalThis.window = env.fakeWindow;
+  // @ts-expect-error fake sessionStorage
+  globalThis.sessionStorage = env.sessionStorage;
+  // @ts-expect-error fake location
+  globalThis.location = env.location;
+
+  try {
+    const { installModuleScriptHtml } = await import("../dist/install.js");
+    installModuleScriptHtml();
+
+    env.dispatchError(new Error("Loading chunk 1 failed."));
+    assert.equal(env.reloads, 0);
+    assert.equal(env.sessionStorage.getItem("module-script-html:once"), null);
+
+    env.dispatchError(new Error(CHROME_WASM));
+    assert.equal(env.sessionStorage.getItem("module-script-html:once"), "1");
+    assert.equal(env.reloads, 1);
+
+    env.dispatchError(new Error(CHROME_WASM));
+    env.dispatchRejection(new Error(CHROME_WASM));
+    assert.equal(env.reloads, 1);
+    assert.equal(env.sessionStorage.getItem("module-script-html:once"), "1");
+  } finally {
+    if (previousWindow === undefined) {
+      // @ts-expect-error restore Node globals
+      delete globalThis.window;
+    } else {
+      globalThis.window = previousWindow;
+    }
+    // @ts-expect-error restore Node globals
+    globalThis.sessionStorage = previousStorage;
+    // @ts-expect-error restore Node globals
+    globalThis.location = previousLocation;
+  }
+});
