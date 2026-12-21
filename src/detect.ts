@@ -14,8 +14,17 @@ function readMessage(error: unknown): string {
   return "";
 }
 
-export function isModuleScriptHtml(error: unknown): boolean {
+function matchesMessage(error: unknown): boolean {
   const message = readMessage(error);
   if (!message.includes("text/html")) return false;
   return MODULE_SCRIPT_HTML_MARKERS.some((marker) => message.includes(marker));
+}
+
+export function isModuleScriptHtml(error: unknown): boolean {
+  if (matchesMessage(error)) return true;
+  if (typeof error !== "object" || error === null) return false;
+  return (
+    ("error" in error && matchesMessage(error.error)) ||
+    ("reason" in error && matchesMessage(error.reason))
+  );
 }

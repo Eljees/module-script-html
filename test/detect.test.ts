@@ -35,6 +35,21 @@ test("Safari invalid JavaScript MIME sentence matches", () => {
   assert.equal(isModuleScriptHtml(SAFARI), true);
 });
 
+test("a generic event message does not hide a matching error", () => {
+  const event = { message: "Script error.", error: new Error(CHROME_JS) };
+  assert.equal(isModuleScriptHtml(event), true);
+});
+
+test("a rejection reason can be a string or an Error", () => {
+  assert.equal(isModuleScriptHtml({ reason: FIREFOX }), true);
+  assert.equal(isModuleScriptHtml({ reason: new Error(SAFARI) }), true);
+});
+
+test("the MIME type and module marker must occur in the same message", () => {
+  const wrapper = { error: new Error("Failed to load module script"), reason: "text/html" };
+  assert.equal(isModuleScriptHtml(wrapper), false);
+});
+
 test("a generic module failure is not enough", () => {
   assert.equal(isModuleScriptHtml(new Error("Failed to load module script")), false);
   assert.equal(
