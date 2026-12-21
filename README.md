@@ -67,3 +67,5 @@ Good first issues: https://github.com/jeeem/module-script-html/issues
 Run `npm test`. Keep the one-reload behavior. A pull request should say what changed and how it was tested.
 
 Coding agents should follow the same rules in [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+If you find this package useful, please star the repo on GitHub.
