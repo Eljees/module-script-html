@@ -35,6 +35,40 @@ test("Safari invalid JavaScript MIME sentence matches", () => {
   assert.equal(isModuleScriptHtml(SAFARI), true);
 });
 
+test("rejected module MIME types are not limited to HTML", () => {
+  for (const diagnostic of [CHROME_WASM, CHROME_JS, FIREFOX, SAFARI]) {
+    for (const type of ["text/plain", "application/octet-stream"]) {
+      const message = diagnostic.replace("text/html", type);
+      assert.equal(isModuleScriptHtml(message), true, message);
+    }
+  }
+  const reason = new Error(CHROME_JS.replace("text/html", "application/json"));
+  assert.equal(isModuleScriptHtml({ reason }), true);
+});
+
+test("an explicitly empty MIME type matches only in a module rejection", () => {
+  for (const diagnostic of [CHROME_WASM, CHROME_JS, FIREFOX, SAFARI]) {
+    const message = diagnostic.replace("text/html", "");
+    assert.equal(isModuleScriptHtml(message), true, message);
+  }
+  assert.equal(isModuleScriptHtml(FIREFOX.replace("“text/html”", '""')), true);
+  assert.equal(isModuleScriptHtml('Failed to load module script: ""'), false);
+  assert.equal(isModuleScriptHtml('Stylesheet was blocked because of a disallowed MIME type (“”).'), false);
+  assert.equal(isModuleScriptHtml('""'), false);
+  assert.equal(isModuleScriptHtml(""), false);
+});
+
+test("a MIME label outside a module rejection is not enough", () => {
+  assert.equal(isModuleScriptHtml("text/plain"), false);
+  assert.equal(isModuleScriptHtml("Failed to load module script: /text/plain/app.js"), false);
+  assert.equal(isModuleScriptHtml('Stylesheet was blocked because of a disallowed MIME type ("text/plain").'), false);
+  assert.equal(isModuleScriptHtml({ message: "Failed to load module script", reason: "text/plain" }), false);
+  for (const type of ["text/javascript", "application/javascript; charset=UTF-8", "Text/JavaScript", "invalid"]) {
+    assert.equal(isModuleScriptHtml(CHROME_JS.replace("text/html", type)), false, type);
+  }
+  assert.equal(isModuleScriptHtml(CHROME_WASM.replace("text/html", "application/wasm")), false);
+});
+
 test("a generic event message does not hide a matching error", () => {
   const event = { message: "Script error.", error: new Error(CHROME_JS) };
   assert.equal(isModuleScriptHtml(event), true);
@@ -61,9 +95,5 @@ test("a generic module failure is not enough", () => {
   assert.equal(isModuleScriptHtml(new Error("Importing a module script failed")), false);
   assert.equal(isModuleScriptHtml(new Error("Loading chunk 1 failed.")), false);
   assert.equal(isModuleScriptHtml("text/html"), false);
-  assert.equal(
-    isModuleScriptHtml("'text/plain' is not a valid JavaScript MIME type."),
-    false,
-  );
   assert.equal(isModuleScriptHtml({ name: "TypeError", message: "x" }), false);
 });

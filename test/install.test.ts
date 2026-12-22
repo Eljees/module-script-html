@@ -89,15 +89,17 @@ test("once guard reloads a matching MIME error only the first time", async () =>
     installModuleScriptHtml();
 
     env.dispatchError(new Error("Loading chunk 1 failed."));
+    env.dispatchError(new Error("Failed to load module script"));
+    env.dispatchRejection("Unexpected response: text/plain");
     assert.equal(env.reloads, 0);
     assert.equal(env.sessionStorage.getItem("module-script-html:once"), null);
 
-    env.dispatchError(new Error(CHROME_WASM));
+    env.dispatchError(new Error(CHROME_WASM.replace("text/html", "text/plain")));
     assert.equal(env.sessionStorage.getItem("module-script-html:once"), "1");
     assert.equal(env.reloads, 1);
 
     env.dispatchError(new Error(CHROME_WASM));
-    env.dispatchRejection(new Error(CHROME_WASM));
+    env.dispatchRejection(new Error(CHROME_WASM.replace("text/html", "application/octet-stream")));
     assert.equal(env.reloads, 1);
     assert.equal(env.sessionStorage.getItem("module-script-html:once"), "1");
   } finally {
