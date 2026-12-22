@@ -21,10 +21,11 @@ function matchesMessage(error: unknown): boolean {
 
   // For other types, match the reported MIME value, not a URL or unrelated label.
   const reported =
-    /Failed to load module script: Expected a JavaScript(?:-or-Wasm)? module script but the server responded with a MIME type of ["']([^"']+)["']/.exec(message)?.[1] ??
-    /Loading module from .+ was blocked because of a disallowed MIME type \(["“']([^"”']+)["”']\)/.exec(message)?.[1] ??
-    /['"]([^'"]+)['"] is not a valid JavaScript MIME type/.exec(message)?.[1];
-  if (!reported) return false;
+    /Failed to load module script: Expected a JavaScript(?:-or-Wasm)? module script but the server responded with a MIME type of ["']([^"']*)["']/.exec(message)?.[1] ??
+    /Loading module from .+ was blocked because of a disallowed MIME type \(["“']([^"”']*)["”']\)/.exec(message)?.[1] ??
+    /['"]([^'"]*)['"] is not a valid JavaScript MIME type/.exec(message)?.[1];
+  if (reported === undefined) return false;
+  if (reported === "") return true;
 
   const type = reported.split(";", 1)[0].trim().toLowerCase();
   if (!/^[\w.+-]+\/[\w.+-]+$/.test(type)) return false;

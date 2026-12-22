@@ -46,6 +46,18 @@ test("rejected module MIME types are not limited to HTML", () => {
   assert.equal(isModuleScriptHtml({ reason }), true);
 });
 
+test("an explicitly empty MIME type matches only in a module rejection", () => {
+  for (const diagnostic of [CHROME_WASM, CHROME_JS, FIREFOX, SAFARI]) {
+    const message = diagnostic.replace("text/html", "");
+    assert.equal(isModuleScriptHtml(message), true, message);
+  }
+  assert.equal(isModuleScriptHtml(FIREFOX.replace("“text/html”", '""')), true);
+  assert.equal(isModuleScriptHtml('Failed to load module script: ""'), false);
+  assert.equal(isModuleScriptHtml('Stylesheet was blocked because of a disallowed MIME type (“”).'), false);
+  assert.equal(isModuleScriptHtml('""'), false);
+  assert.equal(isModuleScriptHtml(""), false);
+});
+
 test("a MIME label outside a module rejection is not enough", () => {
   assert.equal(isModuleScriptHtml("text/plain"), false);
   assert.equal(isModuleScriptHtml("Failed to load module script: /text/plain/app.js"), false);
