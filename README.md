@@ -1,6 +1,6 @@
 # module-script-html
 
-After a deploy, a browser tab whose module script is served as HTML reloads once and picks up the new build.
+After a deploy, a browser tab can reload once if the browser rejects a module script served as HTML, plain text or another unexpected MIME type.
 
 People already search for this: `Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html"`.
 
@@ -30,7 +30,7 @@ Click "Simulate MIME error". The page reloads once.
 
 ## v0
 
-v0 listens for a module script served as `text/html` and reloads one time. It does not add framework plugins or telemetry.
+v0 listens for module MIME errors and reloads one time. It does not add framework plugins or telemetry.
 
 One reload only covers a tab one deploy behind.
 
@@ -38,10 +38,8 @@ One reload only covers a tab one deploy behind.
 
 - sessionStorage key: `module-script-html:once` (set to `1` before the reload)
 - Listens for `error` and `unhandledrejection`
-- Reloads when the message includes `text/html` and any of:
-  - `Failed to load module script`
-  - `was blocked because of a disallowed MIME type`
-  - `is not a valid JavaScript MIME type`
+- Recognizes the Chrome, Firefox and Safari diagnostics above for `text/html` and other rejected types such as `text/plain` and `application/octet-stream`.
+- A generic module failure or a MIME type alone does not trigger a reload.
 - If `module-script-html:once` is already set, it does not reload again
 - If `window` is missing (SSR), `installModuleScriptHtml` returns without attaching listeners
 
