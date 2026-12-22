@@ -165,6 +165,54 @@ test("once guard reloads a matching MIME error only the first time", async () =>
   }
 });
 
+function replaceSessionStorage(env: FakeWindowEnv, descriptor: PropertyDescriptor): void {
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, ...descriptor });
+  Object.defineProperty(env.fakeWindow, "sessionStorage", { configurable: true, ...descriptor });
+}
+
+const unavailableStorageCases: Record<string, (env: FakeWindowEnv) => void> = {
+  "sessionStorage.getItem throws": (env) => {
+    env.sessionStorage.getItem = () => {
+      throw new Error("storage read failed");
+    };
+  },
+  "sessionStorage.setItem throws": (env) => {
+    env.sessionStorage.setItem = () => {
+      throw new DOMException("storage is full", "QuotaExceededError");
+    };
+  },
+  "the sessionStorage getter throws": (env) => {
+    replaceSessionStorage(env, {
+      get() {
+        throw new DOMException("storage is blocked", "SecurityError");
+      },
+    });
+  },
+  "sessionStorage is undefined": (env) => {
+    replaceSessionStorage(env, { value: undefined });
+  },
+};
+
+for (const [description, configure] of Object.entries(unavailableStorageCases)) {
+  test(`matching MIME errors do not throw or reload when ${description}`, async () => {
+    await withFakeGlobals(async (env) => {
+      const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage")!;
+      const { installModuleScriptHtml } = await import("../dist/install.js");
+      let uninstall: (() => void) | undefined;
+      try {
+        configure(env);
+        uninstall = installModuleScriptHtml();
+        assert.doesNotThrow(() => env.dispatchError(new Error(CHROME_WASM)));
+        assert.doesNotThrow(() => env.dispatchRejection(new Error(CHROME_WASM)));
+        assert.equal(env.reloads, 0);
+      } finally {
+        Object.defineProperty(globalThis, "sessionStorage", previousStorage);
+        uninstall?.();
+      }
+    });
+  });
+}
+
 test("uninstall detaches both error and unhandledrejection listeners", async () => {
   await withFakeGlobals(async (env) => {
     const { installModuleScriptHtml } = await import("../dist/install.js");
